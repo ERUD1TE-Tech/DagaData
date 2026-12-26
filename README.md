@@ -24,31 +24,32 @@ For a fresh non-demo local development database, set `DAGADATA_DB`, `DAGADATA_AD
 
 ## Implemented
 
-- Responsive terminal, product categories/search, stock-capped cart, cash/card/split payment recording, change and printable receipt.
-- Store-specific catalog and stock thresholds, stocktake with optimistic conflict check, product activity/expiry checks, audit of mutations.
-- Member register, verified-member selection, suspension, purchase history.
-- Open/close shifts, cash/card totals, cash variance, sales history, void with reason and precisely-once stock return.
-- Store-scoped report KPIs, daily revenues, top products, stock alerts; audit CSV export.
-- Platform owner console: stores, plans, module toggles, suspension, manager role and permission boundary.
-- Staff management, delegated role creation, global templates, permission enforcement on API endpoints, session revocation on staff changes.
-- Atomic SQLite transactions, server-priced immutable sale snapshots, integer cents, unique idempotency keys; no direct browser database writes.
-- Local password sign-in, cookie-based sessions, rate limit, same-origin write protections and restrictive content security policy.
-- Eleven integration tests plus syntax checks, GitHub Actions CI configuration.
+See [docs/api.md](docs/api.md). The screens cover everyday use; a few calls (custom sales date ranges, audit-chain verification, cross-store overview, editing suppliers) are API only.
+
+- **Selling:** server-priced sales, order discounts, VAT, sequential receipt numbers, receipt text, voids, partial returns, idempotent retries.
+- **Card:** slip-reference confirmation, unknown-outcome handling, outstanding-refund tracking. No terminal integration.
+- **Stock:** movement ledger, stocktake, suppliers, receiving, lots with first-expiry-first selling, expiry blocking, recalls and affected-buyer lists.
+- **Members and controls:** age check, verification and consent records, purchase limits, licence register, data export and erasure.
+- **Cash:** shifts, paid in/out and safe drops, Z-report, variance.
+- **Reports:** date-range summary, sales CSV, cross-store overview.
+- **Access:** roles, delegation boundaries, password change, TOTP MFA, account lockout, hash-chained audit, database backup.
+
+Back up a database with `npm run backup -- <new-file.sqlite>`.
 
 ## Architecture and changes from the blueprint
 
 The supplied [source blueprint](docs/blueprint.md) describes an existing Base44 app but the GitHub repository was empty and no Base44 project source or credentials were provided. This implementation intentionally uses a portable Node HTTP server, SQLite and a plain browser SPA, not React/Base44. It is intended to provide a runnable base without external services. The blueprint is retained for intent, not as proof of implemented features or verified legal guidance.
 
-`server.mjs` owns identity, store context, permissions, data access, and transaction boundaries. `public/` contains the browser application. `tests/` exercises the actual HTTP API against an isolated database. SQLite single-process deployment serializes write transactions. Isolation is application-enforced by scoped queries; this is **not database-native RLS**.
+`server.mjs` owns routing, store context and the one-transaction-per-request boundary; `lib/` holds the domain rules. `public/` contains the browser application. `tests/` exercises the actual HTTP API against an isolated database. SQLite single-process deployment serializes write transactions. Isolation is application-enforced by scoped queries; this is **not database-native RLS**.
 
 ## Important operational limitations
 
-- Not production hardened. No MFA, password recovery, invite emails, secure hosted reverse proxy, encryption at rest, external security review, or backup/restore automation. Keep bound to localhost. Set secure cookies and use HTTPS for any eventual hosted deployment.
-- Offline sales intentionally disabled. Cached/offline data is not accepted and a server acknowledgement is required. Idempotency handles a retry during an active cart session, but no durable offline queue exists.
-- No live card processor; cash/card amounts are bookkeeping records only. No payment settlement or fiscal integration.
-- No Leafly integration, image upload/generation, email receipts, full member recommendation workflow, or automated purchase limits.
-- No licence register, complete batch movements/recalls, consent/retention/DSAR system, pharmacy dispensing or tax invoicing. Simple per-product batch/expiry fields are not a complete lot-tracking system. The software does not verify legal eligibility, certify compliance or authorize trading.
-- The UI has not received formal accessibility, browser/device, printer or load testing. Do not treat passing API tests as production certification or UI validation.
-- Audit is application append-only, not cryptographically tamper-evident. SQLite administrators can modify database records. Production multi-instance hosting needs further storage and auth design.
+- Not production hardened: no email invites or self-service password recovery, hosted reverse proxy, encryption at rest, scheduled backups, restore drill or external security review. Keep bound to localhost.
+- Offline sales are intentionally disabled.
+- No card processor, fiscal integration, Leafly import, image handling or receipt email.
+- Legal controls are record-keeping aids that are off until configured. They do not verify a licence or identity, certify compliance or authorise trading.
+- The audit chain detects edits and mid-chain deletion, not removal of the newest entries.
+- Lists are filtered in memory; this will need indexed queries at high volume.
+- No formal accessibility, printer or load testing.
 
 See [implementation backlog](docs/implementation-status.md) before deployment. Do not use real customer or regulated product records until these gaps are reviewed.

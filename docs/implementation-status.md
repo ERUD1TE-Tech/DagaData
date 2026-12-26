@@ -4,17 +4,15 @@ The source blueprint is the product intent. This file distinguishes running code
 
 | Capability | Status |
 | --- | --- |
-| Terminal, stock-aware checkout and immutable snapshots | Implemented, automated API tests |
-| Cash/card/split, change, void and shift reconciliation | Implemented as record-keeping; no external payment integration |
-| Inventory, stocktake, thresholds | Implemented; basic metadata, no complete lot ledger |
-| Members and purchase history | Implemented; manual verification only |
-| Platform stores, modules, delegation, staff and roles | Implemented; basic screens and API |
-| Server authorization/tenant scope | Implemented, negative API tests; not database-native RLS |
-| Reports and audit export | Basic implementation; reporting scope is store-specific |
-| Auth | Local password and session; no reset, invites, MFA or external provider |
-| Offline mode | Online-only fail-closed; durable device queue pending |
-| Leafly, receipt email, photo generation | Pending approved integration providers and credentials |
-| Member recommendations, advanced UI flows | Pending |
+| Checkout, discounts, VAT, voids, returns, receipts | Implemented with screens |
+| Card payments | Manual confirmation and reconciliation; no terminal integration (provider acceptance unresolved) |
+| Inventory, suppliers, lots, recalls | Implemented with screens |
+| Members, limits, licences, POPIA export/erase | Implemented with screens |
+| Shifts, cash movements, Z-report, reports, CSV | Implemented with screens |
+| Auth | Password change, TOTP MFA, lockout with screens; no invites or email recovery |
+| Audit, backup | Hash chain and manual backup |
+| Offline mode | Online-only fail-closed |
+| Leafly, receipt email, photo generation | Pending providers and credentials |
 | Production release and compliance gates | Pending |
 
 ## Release sequence
@@ -28,4 +26,4 @@ The source blueprint is the product intent. This file distinguishes running code
 
 ## Automated validation
 
-`npm test` runs API integration tests in an isolated in-memory database on a loopback port. It covers unauthenticated access, two-store isolation, delegation/privilege checks, valid staff creation, shift gating, invalid-payment rollback, duplicate concurrent checkout, stale stocktake protection, void, cash reconciliation, suspension, module gating, and HTTP application serving. Browser visual QA is pending.
+`npm test` runs API integration tests against in-memory databases: `tests/core.test.mjs` (access, tenancy, checkout, shifts) and `tests/flows.test.mjs` (card states, returns, lots, limits, reports, audit, MFA).
